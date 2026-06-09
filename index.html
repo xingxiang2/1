@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>中文名字生成器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft Yahei", sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #f5f7fa, #c3cfe2);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: #fff;
+            border-radius: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            padding: 40px 30px;
+            width: 100%;
+            max-width: 500px;
+            text-align: center;
+        }
+
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 30px;
+            font-size: 28px;
+        }
+
+        .type-box {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+
+        .type-btn {
+            padding: 10px 20px;
+            border: 2px solid #3498db;
+            background: transparent;
+            color: #3498db;
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: 15px;
+            transition: all 0.3s ease;
+        }
+
+        .type-btn.active {
+            background: #3498db;
+            color: #fff;
+        }
+
+        .type-btn:hover {
+            background: #3498db;
+            color: #fff;
+        }
+
+        .name-show {
+            font-size: 42px;
+            font-weight: bold;
+            color: #e74c3c;
+            min-height: 60px;
+            margin: 30px 0;
+            letter-spacing: 6px;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .operate-btn {
+            padding: 12px 28px;
+            border: none;
+            border-radius: 30px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .generate-btn {
+            background: #2ecc71;
+            color: #fff;
+        }
+
+        .generate-btn:hover {
+            background: #27ae60;
+        }
+
+        .copy-btn {
+            background: #9b59b6;
+            color: #fff;
+        }
+
+        .copy-btn:hover {
+            background: #8e44ad;
+        }
+
+        .tip {
+            margin-top: 20px;
+            color: #7f8c8d;
+            font-size: 14px;
+            height: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>中文名字生成器</h1>
+
+        <!-- 名字类型选择 -->
+        <div class="type-box">
+            <button class="type-btn active" data-type="boy">男生名字</button>
+            <button class="type-btn" data-type="girl">女生名字</button>
+            <button class="type-btn" data-type="neutral">中性名字</button>
+        </div>
+
+        <!-- 名字展示区域 -->
+        <div class="name-show" id="nameBox">点击生成</div>
+
+        <!-- 功能按钮 -->
+        <div class="btn-group">
+            <button class="operate-btn generate-btn" id="generateBtn">随机生成名字</button>
+            <button class="operate-btn copy-btn" id="copyBtn">复制名字</button>
+        </div>
+
+        <div class="tip" id="tipText"></div>
+    </div>
+
+    <script>
+        // 姓氏库
+        const surname = [
+            '李','王','张','刘','陈','杨','赵','黄','周','吴',
+            '徐','孙','胡','朱','高','林','何','郭','马','罗',
+            '梁','宋','郑','谢','韩','唐','冯','于','董','萧',
+            '程','曹','袁','邓','许','傅','沈','曾','彭','吕',
+            '苏','卢','蒋','蔡','贾','丁','魏','薛','叶','阎'
+        ];
+
+        // 男生名字字库
+        const boyName = [
+            '宇','浩','轩','泽','睿','辰','俊','晨','铭','博',
+            '峻','航','翊','彦','景','皓','昱','承','凯','枫',
+            '靖','恒','嘉','祺','哲','霖','阳','鹏','涛','坤'
+        ];
+
+        // 女生名字字库
+        const girlName = [
+            '欣','瑶','妍','萱','晴','语','涵','诺','玥','汐',
+            '柔','菲','琳','萌','雅','彤','冉','婉','伊','晴',
+            '沫','柠','芮','曦','曼','姝','若','瑾','灵','芷'
+        ];
+
+        // 中性名字字库
+        const neutralName = [
+            '安','亦','书','言','清','初','然','沐','寻','时',
+            '允','简','叙','念','之','白','今','望','舒','乐'
+        ];
+
+        // DOM 元素
+        const typeBtns = document.querySelectorAll('.type-btn');
+        const nameBox = document.getElementById('nameBox');
+        const generateBtn = document.getElementById('generateBtn');
+        const copyBtn = document.getElementById('copyBtn');
+        const tipText = document.getElementById('tipText');
+        let nowType = 'boy'; // 默认选中男生
+
+        // 切换名字类型
+        typeBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                // 移除所有激活样式
+                typeBtns.forEach(b => b.classList.remove('active'));
+                // 添加当前激活样式
+                btn.classList.add('active');
+                nowType = btn.dataset.type;
+                tipText.innerText = '';
+            });
+        });
+
+        // 随机取数组元素
+        function getRandom(arr) {
+            const index = Math.floor(Math.random() * arr.length);
+            return arr[index];
+        }
+
+        // 生成名字
+        function createName() {
+            let firstName = '';
+            const sur = getRandom(surname);
+            switch(nowType) {
+                case 'boy':
+                    firstName = getRandom(boyName) + getRandom(boyName);
+                    break;
+                case 'girl':
+                    firstName = getRandom(girlName) + getRandom(girlName);
+                    break;
+                case 'neutral':
+                    firstName = getRandom(neutralName) + getRandom(neutralName);
+                    break;
+            }
+            return sur + firstName;
+        }
+
+        // 生成按钮点击事件
+        generateBtn.addEventListener('click', () => {
+            const newName = createName();
+            nameBox.innerText = newName;
+            tipText.innerText = '名字已生成';
+            setTimeout(() => tipText.innerText = '', 1500);
+        });
+
+        // 复制名字功能
+        copyBtn.addEventListener('click', async () => {
+            const name = nameBox.innerText;
+            if(name === '点击生成') {
+                tipText.innerText = '请先生成名字！';
+                return;
+            }
+            try {
+                await navigator.clipboard.writeText(name);
+                tipText.innerText = '复制成功！';
+            } catch (err) {
+                // 兼容低版本浏览器
+                const input = document.createElement('input');
+                input.value = name;
+                document.body.appendChild(input);
+                input.select();
+                document.execCommand('copy');
+                document.body.removeChild(input);
+                tipText.innerText = '复制成功！';
+            }
+            setTimeout(() => tipText.innerText = '', 1500);
+        });
+    </script>
+</body>
+</html>
